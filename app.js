@@ -55,6 +55,7 @@ const S0 = () => ({
   bub: {},
   w: {},
   on: {},
+  prev: {},
   sell: { gold: 1.5, coin: 2, cur: 1 },
   src: {
     usd: U + "100000000001",
@@ -69,7 +70,52 @@ const S0 = () => ({
 let S = S0(),
   ed = null,
   rm = null,
-  cat = "gold";
+  cat = "gold",
+  mergedMsg = null;
+// دارایی مشابه یعنی همان نوع با همان مشخصات: طلا با همان نوع، وزن و عیار؛
+// سکه با همان نوع؛ ارز با همان واحد؛ صندوق طلا همیشه یکی است.
+function sameAsset(x, a) {
+  if (x.t != a.t) return false;
+  if (a.t == "gold") return x.gt == a.gt && x.wt == a.wt && x.kr == a.kr;
+  if (a.t == "coin") return x.kd == a.kd;
+  if (a.t == "cur") return x.cc == a.cc;
+  if (a.t == "fund") return true;
+  return false;
+}
+function mergeInto(ex, a) {
+  if (a.t == "cur") ex.am = (ex.am || 0) + a.am;
+  else ex.ct = cnt(ex) + cnt(a);
+  if (a.nm) ex.nm = ex.nm ? ex.nm + "، " + a.nm : a.nm;
+  return ex;
+}
+// ردیف‌های تکراری قدیمی را هم یک‌بار ادغام می‌کند، مثلا دو صندوق جدا.
+function dedupeAssets() {
+  const out = [];
+  for (const a of S.assets) {
+    const ex = out.find((x) => sameAsset(x, a));
+    if (ex) mergeInto(ex, a);
+    else out.push(a);
+  }
+  S.assets = out;
+}
+function showToast(msg) {
+  const t = $("toast");
+  if (!t) return;
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => {
+    t.hidden = true;
+  }, 3200);
+}
+function delta(k) {
+  const cur = P(k),
+    old = S.prev && S.prev[k];
+  if (!cur || !old || old <= 0) return "";
+  const d = ((cur - old) / old) * 100;
+  if (Math.abs(d) < 0.05) return "";
+  return `<small class="${d > 0 ? "up" : "dn"}">${d > 0 ? "▲" : "▼"} ${f(Math.abs(d), 1)}٪</small>`;
+}
 const W = (k) => (S.w[k] > 0 ? S.w[k] : W0[k]),
   cnt = (a) => (a.ct > 0 ? a.ct : 1),
   gk = (a) => a.t;
@@ -176,7 +222,7 @@ function render() {
   const lg = Object.keys(CL)
     .map(
       (k) =>
-        `<span><i style="background:${CL[k]}"></i>${LB[k]} ${f(tot ? (sub[k] / tot) * 100 : 0)}٪</span>`,
+        `<span><i style="background:${CL[k]}"></i>${LB[k]} ${f(sub[k])} · ${f(tot ? (sub[k] / tot) * 100 : 0)}٪</span>`,
     )
     .join("");
   $("sum").innerHTML =
@@ -189,7 +235,7 @@ function render() {
     .map((k) => {
       const p = P(k),
         l = KS.find((x) => x[0] == k)[1];
-      return `<div style="min-width:0;text-align:center"><small>${l}</small><div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p ? f(p, k == "oz" ? 2 : 0) : "—"}</div></div>`;
+      return `<div style="min-width:0;text-align:center"><small>${l}</small><div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p ? f(p, k == "oz" ? 2 : 0) : "—"}</div><div>${delta(k)}</div></div>`;
     })
     .join("");
   let st = 0,
@@ -242,7 +288,7 @@ function render() {
       gp("coin", "سکه") +
       gp("cur", "ارز") +
       gp("fund", "صندوق طلا") ||
-    '<p class="m">هنوز دارایی‌ای ثبت نشده. با دکمه ＋ اضافه کن.</p>';
+    '<div class="card" style="text-align:center;padding:22px 14px"><div style="font-size:28px">◆</div><p class="m" style="margin:8px 0">هنوز دارایی‌ای ثبت نشده.</p><button id="empty-add" style="background:linear-gradient(135deg,#c99a22,#e8c457);color:#000;border:0;font-weight:700;padding:9px 20px">＋ افزودن اولین دارایی</button></div>';
   const used = new Set(
       S.assets
         .filter((a) => a.t == "coin" || a.t == "fund")
@@ -259,7 +305,7 @@ function render() {
           ["manual", "دستی"],
         ];
       if (d) op.unshift(["formula", "فرمول"]);
-      return `<div class="r"><div class="h"><b>${l}</b><span>${p ? f(p, dc) : "—"} <small>${u}</small></span></div><div class="c"><select data-k="${k}" data-f="m">${op.map(([v, t]) => `<option value="${v}"${v == m ? " selected" : ""}>${t}</option>`).join("")}</select>
+      return `<div class="r"><div class="h"><b>${l}</b><span>${p ? f(p, dc) : "—"} <small>${u}</small> ${delta(k)}</span></div><div class="c"><select data-k="${k}" data-f="m">${op.map(([v, t]) => `<option value="${v}"${v == m ? " selected" : ""}>${t}</option>`).join("")}</select>
  ${m == "manual" ? `<input data-k="${k}" data-f="man" inputmode="decimal" autocomplete="off" value="${S.man[k] || ""}" placeholder="قیمت دستی">` : ""}
  ${m == "formula" && k != "g18" ? `<label><small>وزن</small> <input data-k="${k}" data-f="w" inputmode="decimal" value="${W(k)}" style="width:80px"></label>` : ""}
  ${m == "online" ? `<small>${S.on[k] > 0 ? "دریافت‌شده: " + f(S.on[k], dc) : "دریافت نشده"}</small><input data-k="${k}" data-f="man" inputmode="decimal" autocomplete="off" value="${S.man[k] || ""}" placeholder="دستی (اگر آنلاین نشد)">` : ""}</div></div>`;
@@ -376,6 +422,8 @@ $("fx").onclick = async () => {
     bad = [];
   const j = await grabJson();
   if (j.out) {
+    S.prev = {};
+    for (const k in TM) if (S.on[k] > 0) S.prev[k] = S.on[k];
     for (const k in j.out) {
       S.on[k] = j.out[k];
       ok.push(k);
@@ -456,6 +504,7 @@ document.addEventListener("click", (e) => {
     const a = S.assets.find((x) => x.id == d.e);
     if (a) openSh(a);
   }
+  if (t.id == "empty-add") openSh();
   if (d.c) setCat(d.c);
   if (t.id == "sh") closeSh();
 });
@@ -544,10 +593,29 @@ $("sv").onclick = () => {
     if (!(a.ct > 0)) return er("تعداد واحد را وارد کن");
   }
   const i = S.assets.findIndex((x) => x.id == a.id);
-  i < 0 ? S.assets.push(a) : (S.assets[i] = a);
+  if (ed) {
+    i < 0 ? S.assets.push(a) : (S.assets[i] = a);
+  } else {
+    const ex = S.assets.find((x) => sameAsset(x, a));
+    if (ex) {
+      mergeInto(ex, a);
+      mergedMsg =
+        a.t == "gold"
+          ? `به ${a.gt} موجود اضافه شد: +${f(cnt(a))} عدد`
+          : a.t == "coin"
+            ? `به سکه ${KN[a.kd] || ""} اضافه شد: +${f(cnt(a))} عدد`
+            : a.t == "cur"
+              ? `به ${a.cc == "usd" ? "دلار" : "پوند"} اضافه شد: +${f(a.am, 2)}`
+              : `به صندوق طلا اضافه شد: +${f(cnt(a), 2)} واحد`;
+    } else S.assets.push(a);
+  }
   save();
   closeSh();
   render();
+  if (mergedMsg) {
+    showToast(mergedMsg);
+    mergedMsg = null;
+  }
 };
 $("ex").onclick = () => {
   S.bk = Date.now();
@@ -575,6 +643,7 @@ $("fi").onchange = (e) => {
       if (!Array.isArray(d.assets)) throw 0;
       S = Object.assign(S0(), d);
       S.src = Object.assign(S0().src, S.src);
+      dedupeAssets();
       save();
       render();
     } catch (x) {
@@ -590,6 +659,7 @@ try {
   S = Object.assign(S0(), JSON.parse(localStorage.getItem("assets_v1")));
 } catch (e) {}
 S.src = Object.assign(S0().src, S.src);
+dedupeAssets();
 if (S.src.tam == U + "5000000001202") delete S.src.tam;
 if (S.sv != 2) {
   S.sell = { gold: 1.5, coin: 2, cur: 1 };
