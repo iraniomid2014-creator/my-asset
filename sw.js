@@ -1,7 +1,7 @@
 // Service Worker — دارایی‌های من
-// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v6)
+// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v7)
 // تا نسخه قدیمی به کاربر نشان داده نشود.
-const CACHE = "assets-v5";
+const CACHE = "assets-v6";
 const CORE = [
   "index.html",
   "style.css",
@@ -12,12 +12,14 @@ const CORE = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(CORE))
-      .then(() => self.skipWaiting()),
-  );
+  // عمداً skipWaiting نمی‌کنیم تا نسخه جدید اول در برنامه
+  // با پیام «نسخه جدید آماده است» به کاربر نشان داده شود
+  // و خود کاربر با دکمه به‌روزرسانی آن را اعمال کند.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

@@ -415,12 +415,24 @@ async function grabFund() {
     return { why: "net" };
   }
 }
-$("fx").onclick = async () => {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let fetching = false,
+  autoRetries = 0;
+$("fx").onclick = () => fetchPrices(false);
+async function fetchPrices(auto) {
+  if (fetching) return;
+  fetching = true;
   $("fx").disabled = true;
-  $("os").textContent = "در حال دریافت…";
+  $("os").textContent = "در حال دریافت قیمت…";
   const ok = [],
     bad = [];
-  const j = await grabJson();
+  let j = await grabJson();
+  for (let attempt = 1; attempt < 3 && !j.out; attempt++) {
+    await sleep(1500);
+    $("os").textContent =
+      `دریافت ناموفق بود؛ تلاش دوباره (${attempt + 1} از ۳)…`;
+    j = await grabJson();
+  }
   if (j.out) {
     S.prev = {};
     for (const k in TM) if (S.on[k] > 0) S.prev[k] = S.on[k];
@@ -451,11 +463,31 @@ $("fx").onclick = async () => {
         bad.push(["fund", fr.why || r.why]);
     } else if (!bad.some((b) => b[0] == "fund")) bad.push(["fund", fr.why]);
   }
+  // اگر TGJU برای بعضی قیمت‌ها ناقص ماند، از صفحه خلاصه همان قیمت تلاش کن.
+  for (const k of ["usd", "gbp", "g18"]) {
+    if (!ok.includes(k) && S.src[k]) {
+      const r = await grab(S.src[k]);
+      if (r.v) {
+        if (S.on[k] > 0) S.prev[k] = S.on[k];
+        S.on[k] = r.v / 10;
+        ok.push(k);
+        const bi = bad.findIndex((b) => b[0] == k);
+        if (bi >= 0) bad.splice(bi, 1);
+      }
+    }
+  }
   if (ok.length) {
     S.on.t = Date.now();
     save();
   }
   $("fx").disabled = false;
+  fetching = false;
+  if (!ok.length && auto && autoRetries < 2) {
+    autoRetries++;
+    $("os").textContent =
+      "دریافت قیمت ناموفق بود؛ ۲۰ ثانیه دیگر دوباره تلاش می‌کنم…";
+    setTimeout(() => fetchPrices(true), 20000);
+  } else if (ok.length) autoRetries = 0;
   const why = (w) =>
       ({
         net: "اتصال برقرار نشد",
@@ -474,7 +506,7 @@ $("fx").onclick = async () => {
         .join(" · ") + (bt ? " · ناموفق: " + bt : "")
     : "دریافت ناموفق: " + bt;
   render();
-};
+}
 document.addEventListener("change", (e) => {
   const t = e.target,
     k = t.dataset.k;
@@ -671,9 +703,55 @@ try {
 setCat("gold");
 render();
 if (!S.on.t || Date.now() - S.on.t > 18e5)
-  setTimeout(() => $("fx").onclick(), 300);
+  setTimeout(() => fetchPrices(true), 300);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && (!S.on.t || Date.now() - S.on.t > 18e5))
+    fetchPrices(true);
+});
+let swReg = null,
+  swWaiting = null;
+function showUpdate() {
+  const u = $("upd");
+  if (u) u.hidden = false;
+}
+$("upd-btn").onclick = () => {
+  if (swWaiting) swWaiting.postMessage({ type: "SKIP_WAITING" });
+  else location.reload();
+};
+$("upd-later").onclick = () => {
+  $("upd").hidden = true;
+};
 if (location.protocol.indexOf("http") == 0 && "serviceWorker" in navigator) {
   try {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker
+      .register("sw.js")
+      .then((reg) => {
+        swReg = reg;
+        if (reg.waiting) {
+          swWaiting = reg.waiting;
+          showUpdate();
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state == "installed" && navigator.serviceWorker.controller) {
+              swWaiting = nw;
+              showUpdate();
+            }
+          });
+        });
+        setInterval(() => {
+          reg.update().catch(() => {});
+        }, 3600e3);
+      })
+      .catch(() => {});
+    let swReloading = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!swReloading) {
+        swReloading = true;
+        location.reload();
+      }
+    });
   } catch (e) {}
 }

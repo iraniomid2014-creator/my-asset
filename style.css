@@ -160,6 +160,14 @@ small {
   max-width: 92vw;
   text-align: center;
 }
+#upd {
+  background: linear-gradient(135deg, #fff8e1, #fdf3c9);
+  border-color: #e8d48a;
+  font-weight: 700;
+}
+#upd button {
+  margin-inline-start: 8px;
+}
 .lg {
   display: flex;
   gap: 2px 10px;
