@@ -247,6 +247,7 @@ function render() {
       ss[gk(a)] += v;
     }
   });
+  $("sell").hidden = !S.assets.length;
   $("sell").innerHTML = S.assets.length
     ? `<div class="m">ارزش فروش</div><div class="big2">${f(st)}</div>${Object.keys(
         ss,
