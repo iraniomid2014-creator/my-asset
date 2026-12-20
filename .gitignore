@@ -1,0 +1,4 @@
+# فایل‌های موقت و خروجی ابزارها
+media-generation-*.json
+.DS_Store
+*.log

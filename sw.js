@@ -1,7 +1,7 @@
 // Service Worker — دارایی‌های من
-// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v7)
-// تا نسخه قدیمی به کاربر نشان داده نشود.
-const CACHE = "assets-v7";
+// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v8)
+// تا نسخه جدید با پیام «نسخه جدید آماده است» به کاربر پیشنهاد شود.
+const CACHE = "assets-v8";
 const CORE = [
   "index.html",
   "style.css",
@@ -28,7 +28,11 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)),
+          // فقط کش‌های قدیمی خود همین برنامه پاک می‌شوند؛ روی دامنه
+          // مشترک github.io برنامه‌های دیگر هم کش دارند و نباید دست بخورند.
+          keys
+            .filter((k) => k.startsWith("assets-") && k !== CACHE)
+            .map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -46,35 +50,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
 
-  // 1) صفحه اصلی و ناوبری: اول شبکه، بعد کش.
-  // این‌طوری نسخه جدید index.html همیشه جای نسخه قدیمی را می‌گیرد.
-  // فقط وقتی آفلاین هستیم، نسخه کش‌شده نشان داده می‌شود.
-  if (
-    event.request.mode === "navigate" ||
-    url.pathname.endsWith("index.html")
-  ) {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put("index.html", copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match("index.html")
-            .then((cached) => cached || Response.error()),
-        ),
-    );
-    return;
-  }
-
-  // 2) فونت Vazirmatn: stale-while-revalidate.
-  // بعد از اولین بازدید، فایل فونت در کش می‌ماند و آفلاین هم لود می‌شود.
-  // اگر هنوز کش نشده باشد، فونت سیستمی (Tahoma / system-ui در style.css)
-  // به‌عنوان جایگزین استفاده می‌شود.
+  // فونت Vazirmatn: stale-while-revalidate؛ بعد از اولین بازدید آفلاین
+  // هم در دسترس است و اگر کش نشده باشد فونت سیستمی جایگزین می‌شود.
   if (isFontRequest(url)) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
@@ -93,23 +70,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 3) بقیه فایل‌های همین سایت (style.css ،app.js ، آیکون‌ها):
-  // اول کش، بعد شبکه — و نتیجه شبکه در کش به‌روز می‌شود.
+  // پوسته برنامه (صفحه و فایل‌های خودش): اول کشِ همین نسخه، بعد شبکه.
+  // این‌طوری تا وقتی کاربر به‌روزرسانی را قبول نکرده («بعداً»)، همه
+  // فایل‌ها از یک نسخه می‌آیند و نسخه جدید و قدیمی قاطی نمی‌شوند؛
+  // با قبول به‌روزرسانی، کش نسخه جدید یکجا جای قبلی را می‌گیرد.
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.open(CACHE).then(async (cache) => {
-        const cached = await cache.match(event.request);
-        const network = fetch(event.request)
-          .then((response) => {
-            if (response.ok) cache.put(event.request, response.clone());
-            return response;
-          })
-          .catch(() => null);
-        return cached || network || Response.error();
+        const key =
+          event.request.mode === "navigate" ||
+          url.pathname.endsWith("/") ||
+          url.pathname.endsWith("index.html")
+            ? "index.html"
+            : event.request;
+        const cached = await cache.match(key);
+        if (cached) return cached;
+        const response = await fetch(event.request).catch(() => null);
+        if (response && response.ok)
+          cache.put(key, response.clone());
+        return response || Response.error();
       }),
     );
     return;
   }
 
-  // 4) بقیه درخواست‌ها (مثل TGJU و TSETMC): کش نکن، مستقیم از شبکه بگیر.
+  // بقیه درخواست‌ها (مثل TGJU و TSETMC): کش نکن، مستقیم از شبکه بگیر.
 });

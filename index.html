@@ -23,13 +23,13 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="card er" id="wn" hidden>
+    <div class="card er" id="wn" role="alert" hidden>
       ذخیره در این مرورگر ممکن نیست؛ اطلاعات پس از بستن صفحه از بین می‌رود.
     </div>
-    <div class="card" id="upd" hidden>
+    <div class="card" id="upd" role="status" hidden>
       نسخه جدید برنامه آماده است.
-      <button id="upd-btn">به‌روزرسانی و بارگذاری دوباره</button>
-      <button id="upd-later">بعداً</button>
+      <button type="button" id="upd-btn">به‌روزرسانی و بارگذاری دوباره</button>
+      <button type="button" id="upd-later">بعداً</button>
     </div>
     <div class="card" id="sum"></div>
     <div
@@ -38,9 +38,12 @@
       style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px"
     ></div>
     <div class="card" id="sell" hidden></div>
-    <div class="tabs">
-      <button id="t1" class="on">دارایی‌ها</button
-      ><button id="t2">قیمت‌ها</button>
+    <div class="tabs" role="tablist" aria-label="بخش‌های برنامه">
+      <button type="button" id="t1" class="on" role="tab" aria-selected="true">
+        دارایی‌ها</button
+      ><button type="button" id="t2" role="tab" aria-selected="false">
+        قیمت‌ها
+      </button>
     </div>
     <div id="pa">
       <div id="gs"></div>
@@ -50,16 +53,17 @@
       <div class="card">
         <div class="h">
           <h2>قیمت‌ها</h2>
-          <button id="fx">دریافت قیمت آنلاین</button>
+          <button type="button" id="fx">دریافت قیمت آنلاین</button>
         </div>
-        <small id="os" class="m"></small>
+        <small id="os" class="m" aria-live="polite"></small>
         <div id="pr"></div>
       </div>
       <details class="card">
         <summary><h2>منبع قیمت آنلاین</h2></summary>
         <p class="m" style="margin: 0 0 6px">
           قیمت‌ها از TGJU و قیمت صندوق طلا مستقیم از بورس (TSETMC) دریافت
-          می‌شوند؛ لینک صندوق را فقط در صورت نیاز اینجا بگذار.
+          می‌شوند؛ لینک‌های زیر فقط راه جایگزین‌اند و خالی گذاشتنشان یعنی
+          آن راه استفاده نشود.
         </p>
         <div id="sr"></div>
       </details>
@@ -68,77 +72,76 @@
         <p class="m" style="margin: 0 0 8px">
           اطلاعات فقط روی همین گوشی ذخیره می‌شود. گاهی فایل پشتیبان بگیر.
         </p>
-        <button id="ex">ذخیره فایل پشتیبان</button>
-        <button id="im">بازیابی از فایل</button
-        ><input id="fi" type="file" accept=".json,application/json" hidden />
-        <p class="m" id="bm"></p>
+        <button type="button" id="ex">ذخیره فایل پشتیبان</button>
+        <button type="button" id="im">بازیابی از فایل</button
+        ><input
+          id="fi"
+          type="file"
+          accept=".json,application/json"
+          aria-label="انتخاب فایل پشتیبان"
+          hidden
+        />
+        <p class="m" id="bm" aria-live="polite"></p>
       </details>
     </div>
-    <button id="fab" aria-label="افزودن دارایی">＋</button>
-    <div id="toast" hidden></div>
+    <button type="button" id="fab" aria-label="افزودن دارایی">＋</button>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
     <div class="sheet" id="sh">
-      <div class="pn">
+      <div
+        class="pn"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ft"
+      >
         <h2 id="ft">افزودن دارایی</h2>
-        <div class="seg" id="cat">
-          <button data-c="gold"><i style="background: #e6b93a"></i>طلا</button
-          ><button data-c="coin"><i style="background: #e8832a"></i>سکه</button
-          ><button data-c="cur"><i style="background: #2fa878"></i>ارز</button
-          ><button data-c="fund">
+        <div class="seg" id="cat" aria-label="نوع دارایی">
+          <button type="button" data-c="gold">
+            <i style="background: #e6b93a"></i>طلا</button
+          ><button type="button" data-c="coin">
+            <i style="background: #e8832a"></i>سکه</button
+          ><button type="button" data-c="cur">
+            <i style="background: #2fa878"></i>ارز</button
+          ><button type="button" data-c="fund">
             <i style="background: #9b7ede"></i>صندوق طلا
           </button>
         </div>
         <div data-t="gold">
-          <select id="gt"></select
-          ><input
-            id="wt"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="وزن هر قطعه (گرم)"
-          /><input
-            id="gc"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="تعداد (خالی = ۱)"
-          /><input
-            id="kr"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="عیار (خالی = ۱۸)"
-          />
+          <label for="gt">نوع طلا</label>
+          <select id="gt"></select>
+          <label for="wt">وزن هر قطعه (گرم)</label>
+          <input id="wt" inputmode="decimal" autocomplete="off" />
+          <label for="gc">تعداد (خالی = ۱)</label>
+          <input id="gc" inputmode="decimal" autocomplete="off" />
+          <label for="kr">عیار (خالی = ۱۸)</label>
+          <input id="kr" inputmode="decimal" autocomplete="off" />
         </div>
         <div data-t="coin" hidden>
+          <label for="kd">نوع سکه</label>
           <select id="kd">
             <option value="nim">نیم پهلوی</option>
-            <option value="rob">ربع پهلوی</option></select
-          ><input
-            id="kc"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="تعداد"
-          />
+            <option value="rob">ربع پهلوی</option>
+          </select>
+          <label for="kc">تعداد</label>
+          <input id="kc" inputmode="decimal" autocomplete="off" />
         </div>
         <div data-t="cur" hidden>
+          <label for="cc">واحد ارز</label>
           <select id="cc">
             <option value="usd">دلار</option>
-            <option value="gbp">پوند</option></select
-          ><input
-            id="am"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="مقدار"
-          />
+            <option value="gbp">پوند</option>
+          </select>
+          <label for="am">مقدار</label>
+          <input id="am" inputmode="decimal" autocomplete="off" />
         </div>
         <div data-t="fund" hidden>
-          <input
-            id="fc"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="تعداد واحد صندوق"
-          />
+          <label for="fc">تعداد واحد صندوق</label>
+          <input id="fc" inputmode="decimal" autocomplete="off" />
         </div>
-        <input id="nm" autocomplete="off" placeholder="یادداشت (اختیاری)" />
-        <p class="er" id="er"></p>
-        <button id="sv">ذخیره</button> <button id="cl">انصراف</button>
+        <label for="nm">یادداشت (اختیاری)</label>
+        <input id="nm" autocomplete="off" />
+        <p class="er" id="er" role="alert"></p>
+        <button type="button" id="sv">ذخیره</button>
+        <button type="button" id="cl">انصراف</button>
       </div>
     </div>
     <script src="app.js"></script>
