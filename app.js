@@ -750,11 +750,12 @@ async function fetchPrices(auto) {
     }
     // راه‌های جایگزین مستقل از هم‌اند و موازی اجرا می‌شوند.
     const tasks = [];
-    if (!upd.fund)
-      tasks.push(
+    // صندوق عیار اول مستقیم از TSETMC روی گوشی کاربر؛ اگر نشد، قیمت آماده می‌ماند.
+    tasks.push(
         (async () => {
           const fr = await grabFund();
           if (fr.v) return ["fund", fr.v];
+          if (upd.fund) return ["fund", upd.fund];
           if (S.src.fund) {
             const r = await grab(S.src.fund);
             if (r.v && sane("fund", r.v / 10)) return ["fund", r.v / 10];
