@@ -1,7 +1,7 @@
 // Service Worker — دارایی‌های من
-// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v10)
+// با هر تغییر در فایل‌های اصلی، CACHE را عوض کن (مثلا assets-v11)
 // تا نسخه جدید با پیام «نسخه جدید آماده است» به کاربر پیشنهاد شود.
-const CACHE = "assets-v10";
+const CACHE = "assets-v11";
 const CORE = [
   "index.html",
   "style.css",

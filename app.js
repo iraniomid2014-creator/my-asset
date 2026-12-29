@@ -70,6 +70,8 @@ const GT = [
 const U = "https://servatmandi.com/Entity/Summary/",
   CL = { gold: "#e6b93a", coin: "#e8832a", cur: "#2fa878", fund: "#9b7ede" },
   LB = { gold: "طلا", coin: "سکه", cur: "ارز", fund: "صندوق" };
+const IC = { gold: "◆", coin: "●", cur: "$", fund: "▲" };
+
 const TG = "https://call2.tgju.org/ajax.json",
   TM = {
     usd: "price_dollar_rl",
@@ -472,7 +474,7 @@ function render() {
     .map((k) => {
       const p = P(k),
         l = KS.find((x) => x[0] == k)[1];
-      return `<div style="min-width:0;text-align:center"><small>${l}</small><div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p ? f(p) : "—"}</div><div>${delta(k)}</div></div>`;
+      return `<div class="pc"><small>${l}</small><div class="pv">${p ? f(p) : "—"}</div><div>${delta(k)}</div></div>`;
     })
     .join("");
   let st = 0,
@@ -522,7 +524,7 @@ function render() {
   const gp = (t, l) => {
     const x = rows.filter((r) => gk(r[0]) == t);
     return x.length
-      ? `<details class="card" data-g="${t}"${openGroups.has(t) ? " open" : ""}><summary><h2>${l}</h2><b>${subPriced[t] ? f(sub[t]) : "—"}</b></summary>${x.map(row).join("")}</details>`
+      ? `<details class="card" data-g="${t}" style="border-inline-start:4px solid ${CL[t]}"${openGroups.has(t) ? " open" : ""}><summary><h2><i class="gd" style="background:${CL[t]}">${IC[t]}</i>${l}</h2><b>${subPriced[t] ? f(sub[t]) : "—"}</b></summary>${x.map(row).join("")}</details>`
       : "";
   };
   $("gp").innerHTML =
@@ -1184,3 +1186,30 @@ if (location.protocol.indexOf("http") == 0 && "serviceWorker" in navigator) {
     });
   } catch (e) {}
 }
+
+// حالت تیره/روشن با دکمه ساده، انتخاب کاربر ذخیره می‌شود.
+const rootEl = document.documentElement || { dataset: {} };
+try {
+  const th = localStorage.getItem("assets_theme");
+  if (th) rootEl.dataset.theme = th;
+} catch (e) {}
+function isDark() {
+  return (
+    rootEl.dataset.theme == "dark" ||
+    (!rootEl.dataset.theme &&
+      typeof matchMedia == "function" &&
+      matchMedia("(prefers-color-scheme: dark)").matches)
+  );
+}
+function themeBtn() {
+  if ($("th")) $("th").textContent = isDark() ? "☀️" : "🌙";
+}
+if ($("th"))
+  $("th").onclick = () => {
+    rootEl.dataset.theme = isDark() ? "light" : "dark";
+    try {
+      localStorage.setItem("assets_theme", rootEl.dataset.theme);
+    } catch (e) {}
+    themeBtn();
+  };
+themeBtn();
