@@ -672,6 +672,16 @@ function parseTgju(body) {
   }
   return got ? { out, stale } : null;
 }
+// قیمت‌های آماده کنار برنامه (prices.json): ثروتمندی و TSETMC را
+// GitHub Actions هر چند دقیقه تازه می‌کند؛ منبع اصلی همین است.
+async function grabPricesFile() {
+  const r = await fetchBody("prices.json?t=" + Date.now(), 10000, "json");
+  const p = r.body && r.body.prices;
+  if (!p || !(Date.now() - (r.body.t || 0) < 45 * 60e3)) return null;
+  const out = {};
+  for (const k in TM) if (sane(k, p[k])) out[k] = p[k];
+  return Object.keys(out).length ? out : null;
+}
 async function grabJson() {
   // دو آینه TGJU موازی؛ واسطه عمومی فقط اگر هر دو نشدند.
   const one = async (u) => {
@@ -721,17 +731,23 @@ async function fetchPrices(auto) {
   const upd = {},
     bad = [];
   try {
-    let j = await grabJson();
-    for (let attempt = 1; attempt < 3 && !j.out; attempt++) {
-      await sleep(1500);
-      $("os").textContent =
-        `دریافت ناموفق بود؛ تلاش دوباره (${attempt + 1} از ۳)…`;
-      j = await grabJson();
+    const ready = await grabPricesFile();
+    if (ready) Object.assign(upd, ready);
+    // TGJU فقط برای قیمت‌هایی که فایل آماده ندارد، پشتیبان است.
+    if (Object.keys(upd).length < Object.keys(TM).length) {
+      let j = await grabJson();
+      for (let attempt = 1; attempt < 3 && !j.out; attempt++) {
+        await sleep(1500);
+        $("os").textContent =
+          `دریافت ناموفق بود؛ تلاش دوباره (${attempt + 1} از ۳)…`;
+        j = await grabJson();
+      }
+      if (j.out)
+        for (const k in j.out) if (!upd[k]) upd[k] = j.out[k];
+      else if (!ready) for (const k in TM) bad.push([k, j.why]);
+      if (j.stale && j.stale.length)
+        for (const k of j.stale) if (!upd[k]) bad.push([k, "stale"]);
     }
-    if (j.out) Object.assign(upd, j.out);
-    else for (const k in TM) bad.push([k, j.why]);
-    if (j.stale && j.stale.length)
-      for (const k of j.stale) bad.push([k, "stale"]);
     // راه‌های جایگزین مستقل از هم‌اند و موازی اجرا می‌شوند.
     const tasks = [];
     if (!upd.fund)
