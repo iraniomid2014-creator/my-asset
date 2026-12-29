@@ -1,4 +1,5 @@
-// قیمت‌ها را از ثروتمندی (دلار، پوند، اونس، طلای ۱۸) و TSETMC (صندوق عیار)
+// ترتیب منابع: دلار و طلای ۱۸ اول مرکز نرخ بعد ثروتمندی؛ پوند و اونس
+// ثروتمندی (مرکز نرخ رایگان ندارد)؛ صندوق عیار اول TSETMC بعد ثروتمندی.
 // می‌گیرد و در prices.json می‌نویسد. GitHub Actions هر ۵ دقیقه اجراش می‌کند؛
 // برنامه دارایی همان فایل را از کنار خودش می‌خواند، بدون هیچ سروری.
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
@@ -44,6 +45,20 @@ async function servatmandi(k) {
   return k === "oz" ? close : close / 10; // ریال -> تومان
 }
 
+const MARKAZ = { usd: "USD", g18: "GOLD_18K" };
+let markazCache = null;
+async function markaznerkh(k) {
+  const key = process.env.MARKAZNERKH_KEY;
+  if (!key) throw new Error("no MARKAZNERKH_KEY");
+  if (!markazCache) {
+    const j = JSON.parse(await get(
+      "https://market.markaznerkh.ir/api/v1/rates?symbols=USD,GOLD_18K",
+      { Authorization: "Bearer " + key, Origin: "https://iraniomid2014-creator.github.io" }));
+    markazCache = Object.fromEntries((j.items || []).map(i => [i.code, i.sell]));
+  }
+  return markazCache[MARKAZ[k]]; // تومان
+}
+
 async function tsetmcFund() {
   const j = JSON.parse(await get(
     "https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/34144395039913458"));
@@ -57,7 +72,9 @@ const out = { t: Date.now(), src: {}, prices: {} };
 for (const k of Object.keys(TICKERS)) {
   const tries = k === "fund"
     ? [["tsetmc", tsetmcFund], ["servatmandi", () => servatmandi(k)]]
-    : [["servatmandi", () => servatmandi(k)]];
+    : MARKAZ[k]
+      ? [["markaznerkh", () => markaznerkh(k)], ["servatmandi", () => servatmandi(k)]]
+      : [["servatmandi", () => servatmandi(k)]];
   for (const [name, fn] of tries) {
     try {
       const v = await fn();
