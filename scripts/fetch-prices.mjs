@@ -77,7 +77,7 @@ for (const k of Object.keys(TICKERS)) {
       : [["servatmandi", () => servatmandi(k)]];
   // قیمت تازه مرکز نرخ که Muse گذاشته، بر ثروتمندی مقدم است.
   if (MARKAZ[k] && prev.src?.[k] === "markaznerkh" && prev.prices?.[k]
-      && Date.now() - (prev.mt || 0) < 20 * 60 * 1000 && !process.env.MARKAZNERKH_KEY) {
+      && Date.now() - (prev.mt || 0) < 35 * 60 * 1000 && !process.env.MARKAZNERKH_KEY) {
     out.prices[k] = prev.prices[k]; out.src[k] = "markaznerkh"; out.mt = prev.mt; continue;
   }
   for (const [name, fn] of tries) {
