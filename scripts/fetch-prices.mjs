@@ -67,11 +67,19 @@ async function tsetmcFund() {
   return v / 10;
 }
 
+async function alanchandFund() {
+  const html = await get("https://alanchand.com/gold-fund/ayar");
+  const m = html.match(/آخرین معامله<\/small><b>([۰-۹0-9][۰-۹0-9,٬]*)<\/b>/);
+  if (!m) throw new Error("ayar price not found");
+  const fa = "۰۱۲۳۴۵۶۷۸۹";
+  return Number(m[1].replace(/[۰-۹]/g, d => fa.indexOf(d)).replace(/[,٬]/g, ""));
+}
+
 const prev = existsSync("prices.json") ? JSON.parse(readFileSync("prices.json", "utf8")) : {};
 const out = { t: Date.now(), src: {}, prices: {} };
 for (const k of Object.keys(TICKERS)) {
   const tries = k === "fund"
-    ? [["tsetmc", tsetmcFund], ["servatmandi", () => servatmandi(k)]]
+    ? [["tsetmc", tsetmcFund], ["alanchand", alanchandFund], ["servatmandi", () => servatmandi(k)]]
     : MARKAZ[k]
       ? [["markaznerkh", () => markaznerkh(k)], ["servatmandi", () => servatmandi(k)]]
       : [["servatmandi", () => servatmandi(k)]];
