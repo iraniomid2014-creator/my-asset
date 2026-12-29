@@ -370,3 +370,30 @@ button {
 .pc { background: var(--c); border: 1px solid var(--b); border-radius: 14px; box-shadow: var(--sh); padding: 7px 8px; min-width: 0; text-align: center; }
 .pv { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gd { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; color: #000; font-style: normal; font-size: 11px; margin-inline-end: 6px; vertical-align: -5px; }
+
+/* motion + polish (2026-12-29): card rise, sheen, elegant fab, tidy details */
+:root { --spring: cubic-bezier(.34,1.4,.4,1); --ease-out: cubic-bezier(.22,1,.36,1); }
+.card { position: relative; overflow: hidden; animation: card-in .6s var(--ease-out) both; }
+@keyframes card-in { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform:none; } }
+.card::after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.10) 48%, transparent 62%);
+  transform: translateX(-120%); animation: sheen 8s var(--ease-out) infinite;
+}
+@keyframes sheen { 0%,55% { transform: translateX(-120%); } 85%,100% { transform: translateX(120%); } }
+#sum .big { font-variant-numeric: tabular-nums; }
+#sum svg circle { transition: stroke-dasharray .8s var(--ease-out), stroke-dashoffset .8s var(--ease-out); }
+details.card > summary { min-height: 48px; display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; }
+#fab {
+  width: 62px; height: 62px; font-size: 32px;
+  background: linear-gradient(145deg,#e8c457,#c99a22 55%,#a87d14);
+  box-shadow: 0 12px 28px -6px rgba(201,154,34,.65), inset 0 1px 0 rgba(255,255,255,.55);
+  transition: transform .2s var(--spring), box-shadow .2s;
+}
+#fab:hover { transform: translateY(-2px) scale(1.04); }
+#fab:active { transform: scale(.94); }
+button { transition: transform .16s var(--spring); }
+button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .card, .card::after { animation: none; }
+}

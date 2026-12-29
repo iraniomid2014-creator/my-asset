@@ -464,12 +464,25 @@ function render() {
             ? " · بعضی قیمت‌ها دریافت نشده‌اند"
             : "")
         : "قیمت آنلاین هست، ولی زمان دقیق دریافتش نامشخص است";
+  const prevTot = (typeof window !== 'undefined' && window.__prevTot) || 0;
+  if (typeof window !== 'undefined') window.__prevTot = tot;
   $("sum").innerHTML =
-    `<div><div class="m">ارزش کل (تومان)</div><div class="big">${S.assets.length && !priced ? "—" : f(tot)}</div><div class="lg">${lg}</div></div><svg viewBox="0 0 100 100" aria-hidden="true"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="13"/>${ring}</svg>` +
+    `<div><div class="m">ارزش کل (تومان)</div><div class="big" id="tot-num">${S.assets.length && !priced ? "—" : f(tot)}</div><div class="lg">${lg}</div></div><svg viewBox="0 0 100 100" aria-hidden="true"><circle r="${R}" cx="50" cy="50" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="13"/>${ring}</svg>` +
     (miss.size
       ? `<div class="er">قیمت ثبت‌نشده؛ در جمع نیامده: ${[...miss].map((k) => KS.find((x) => x[0] == k)[1]).join("، ")}</div>`
       : "") +
     `<small>${fresh}</small>`;
+  (() => {
+    const el = document.getElementById("tot-num");
+    if (!el || !priced || prevTot === tot || typeof requestAnimationFrame !== "function") return;
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      el.textContent = f(prevTot + (tot - prevTot) * e);
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  })();
   $("strip").innerHTML = ["usd", "g18", "nim", "rob"]
     .map((k) => {
       const p = P(k),
